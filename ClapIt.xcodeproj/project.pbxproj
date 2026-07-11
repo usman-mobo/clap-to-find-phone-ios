@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		2CA077DC300243CA0087E339 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 2CA077DB300243960087E339 /* README.md */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		2C42BBA2300029FB004D1BC3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,6 +31,7 @@
 		2C42BB91300029FA004D1BC3 /* ClapIt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClapIt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2C42BBA1300029FB004D1BC3 /* ClapItTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClapItTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2C42BBAB300029FB004D1BC3 /* ClapItUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClapItUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2CA077DB300243960087E339 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -56,6 +61,11 @@
 		2C42BBAE300029FB004D1BC3 /* ClapItUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ClapItUITests;
+			sourceTree = "<group>";
+		};
+		2CA077DE3002501B0087E339 /* screenshots */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = screenshots;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -88,6 +98,8 @@
 		2C42BB88300029FA004D1BC3 = {
 			isa = PBXGroup;
 			children = (
+				2CA077DE3002501B0087E339 /* screenshots */,
+				2CA077DB300243960087E339 /* README.md */,
 				2C42BB93300029FA004D1BC3 /* ClapIt */,
 				2C42BBA4300029FB004D1BC3 /* ClapItTests */,
 				2C42BBAE300029FB004D1BC3 /* ClapItUITests */,
@@ -122,6 +134,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				2C42BB93300029FA004D1BC3 /* ClapIt */,
+				2CA077DE3002501B0087E339 /* screenshots */,
 			);
 			name = ClapIt;
 			packageProductDependencies = (
@@ -225,6 +238,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2CA077DC300243CA0087E339 /* README.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
