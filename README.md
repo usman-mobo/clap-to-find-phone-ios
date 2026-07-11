@@ -326,8 +326,13 @@ any kind, per the assessment's constraints.
 
 ## 16. Folder Structure
 
+```text
 ClapIt/
 ├── README.md
+├── screenshots/
+│   ├── home.jpeg
+│   ├── listening.jpeg
+│   └── alarm.jpeg
 ├── ClapIt/
 │   ├── Audio/
 │   │   ├── AlarmPlayer.swift
