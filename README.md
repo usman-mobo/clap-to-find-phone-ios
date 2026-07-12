@@ -355,6 +355,7 @@ ClapIt/
 │   ├── home.jpeg
 │   ├── listening.jpeg
 │   └── alarm.jpeg
+│   └── ios-arch.png
 ├── ClapIt/
 │   ├── Audio/
 │   │   ├── AlarmPlayer.swift
