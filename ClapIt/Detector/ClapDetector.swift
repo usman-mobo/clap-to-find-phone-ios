@@ -73,7 +73,7 @@ final class ClapDetector {
         var result = false
 
         if !isInPotentialClap {
-            if rms > config.minAbsoluteThreshold && spikeRatio > config.spikeRatioThreshold && zcr > config.zcrThreshold {
+            if rms > config.minRmsThreshold && spikeRatio > config.spikeRatioThreshold && zcr > config.zcrThreshold {
                 isInPotentialClap = true
                 clapStartTime = now
                 peakRms = rms

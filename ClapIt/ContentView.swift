@@ -83,7 +83,54 @@ struct ContentView: View {
                         .padding()
                         .background(Color.orange.opacity(0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .transition(.asymmetric(
+                            insertion: .scale(scale: 0.9).combined(with: .opacity),
+                            removal: .opacity
+                        ))
                     }
+
+                    // MARK: Sensitivity
+
+                    VStack(alignment: .leading, spacing: 12) {
+
+                        HStack {
+                            Label("Sensitivity", systemImage: "waveform")
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+
+                            Spacer()
+
+                            Text(sensitivityLabel)
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color(.systemGray5))
+                                .clipShape(Capsule())
+                        }
+
+                        Slider(
+                            value: Binding(
+                                get: { Double(viewModel.sensitivity) },
+                                set: { viewModel.onSensitivityChanged(Int($0.rounded())) }
+                            ),
+                            in: 0...100,
+                            step: 1
+                        )
+                        .tint(.blue)
+
+                        HStack {
+                            Label("Quiet room", systemImage: "speaker.wave.1")
+                            Spacer()
+                            Label("Noisy room", systemImage: "speaker.wave.3")
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(18)
+                    .background(Color(.systemGray6))
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
 
                     Spacer(minLength: 20)
 
@@ -104,8 +151,17 @@ struct ContentView: View {
 
                 }
                 .padding(24)
+                .animation(.easeInOut(duration: 0.25), value: viewModel.alarmActive)
             }
             .navigationTitle("Clap to Find")
+        }
+    }
+
+    private var sensitivityLabel: String {
+        switch viewModel.sensitivity {
+        case 0..<34: return "Low"
+        case 34..<67: return "Balanced"
+        default: return "High"
         }
     }
 }

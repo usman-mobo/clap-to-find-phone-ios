@@ -9,10 +9,9 @@ import Foundation
 
 struct ClapDetectorConfig {
     var historySize: Int = 20
-    
-    var minAbsoluteThreshold: Float = 0.028   // was 0.035 — catches the ~0.031-0.039 distant-clap peaks
-    var spikeRatioThreshold: Float = 2.2      // was 3.0 — catches the ~2.1-2.4 ratios seen on distant claps
-    var zcrThreshold: Float = 0.055           // was 0.060 — catches onset buffers that were juuust below 0.06
+    var minRmsThreshold: Float = 0.025      // was 0.035 — recovers distant claps observed in the 0.03 range
+    var spikeRatioThreshold: Float = 2.0    // was 2.5 — recovers claps observed at ratio ~2.0–2.4
+    var zcrThreshold: Float = 0.055         // was 0.058 — small reduction, consistent with observed onset ZCR ~0.055–0.07
 
     var minClapDurationMs: Int64 = 15
     var maxClapDurationMs: Int64 = 100

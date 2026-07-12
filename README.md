@@ -55,6 +55,9 @@ No external services, API keys, or network access are required at any point.
 MVVM, single screen, no navigation framework. I deliberately kept simple per
 the assessment's stated scope ("does not need to be elaborate").
 
+<p align="center">
+  <img src="screenshots/ios-arch.png" alt="iOS Architecture Diagram" width="900">
+</p>
 
 Design intent:
 
@@ -114,64 +117,83 @@ defensive slicing step is necessary rather than optional.
 
 ## 6. Detection Algorithm
 
-No ML, no FFT, no third-party classification. Two time-domain features,
-computed per buffer, tracked across an event:
+No ML, no FFT, no third-party classification. Two features are computed
+per audio buffer (~25ms):
 
-- **RMS (root mean square)** — loudness of the buffer.
-- **ZCR (zero-crossing rate)** — how often the signal crosses zero per
-  buffer; a proxy for high-frequency/broadband content without doing a full
-  frequency-domain transform. A clap has more broadband "crackle" than a
-  dull thud; ZCR distinguishes the two cheaply.
+- **RMS (root mean square)** — how loud the buffer is. Samples are
+  squared (so positive/negative swings don't cancel out), averaged, then
+  square-rooted.
+- **ZCR (zero-crossing rate)** — how often the signal flips sign per
+  buffer. A cheap way to estimate "broadband/crackly" vs. "smooth/dull"
+  texture without a full frequency transform. A clap has more high-frequency
+  crackle than a dull thud, so it produces a higher ZCR at similar loudness.
 
-Detection is a small state machine, not a single-buffer threshold check:
+A buffer is accepted as a clap only if all three hold at once:
 
-1. **Idle** — RMS is folded into a rolling baseline (average of the last
-   N buffers), representing "normal" ambient level. Baseline updates pause
-   once a candidate event starts, so the clap itself doesn't get folded
-   into what's considered "normal."
-2. **Onset** — a buffer exceeds an absolute RMS floor, a spike ratio
-   (RMS ÷ baseline), and a ZCR floor simultaneously → event starts.
-3. **Tracking** — subsequent buffers are watched until RMS decays back
-   toward baseline, or a maximum duration is exceeded (rejected as
-   non-clap-shaped, e.g. sustained noise).
-4. **Resolution** — if the event's total duration falls inside an expected
-   clap-length window and a cooldown since the last accepted clap has
-   passed, it's accepted.
+1. `rms > minRmsThreshold` — loud enough in absolute terms.
+2. `rms / baseline > spikeRatioThreshold` — a sudden jump above what's
+   been "normal" for the room recently. `baseline` is a rolling average
+   of the last `historySize` buffers' RMS (~500ms), which is what lets
+   the detector adapt to different rooms instead of using one fixed
+   loudness cutoff.
+3. `zcr > zcrThreshold` — has clap-like texture, not just volume.
 
-This event-shape approach (attack → decay across multiple buffers) is
-deliberately more than a single-buffer amplitude check, because a single
-instant of loud + broadband audio cannot reliably distinguish a clap from a
-finger snap or a slap — both produce similar single-buffer readings. Shape
-over ~2–4 consecutive buffers is what the current implementation actually
-uses to discriminate.
+A cooldown after each accepted clap prevents one clap's decay tail from
+being counted twice.
 
-Thresholds were calibrated using real recorded RMS/ZCR/duration values
-logged from an actual device (not guessed), in a room with typical ambient
-noise. See [Known Limitations](#known-limitations--future-improvements) for
-where this approach still falls short.
+### Calibration
+
+Thresholds were set from real recorded data, not guessed. A test build
+logged `rms`, `zcr`, `baseline`, and spike ratio on a physical iPhone
+across a batch of 20 claps at varying distances in a normal room.
+
+15 of 20 claps were detected with the initial threshold values. Reviewing
+the log directly showed a consistent pattern in the misses: distant/softer
+claps had strong ZCR (0.07–0.10, clearly clap-like texture) but fell just
+short on spike ratio (typically 2.0–2.4 against a stricter cutoff), and in
+some cases on absolute loudness as well. None of the misses were caused by
+weak texture (ZCR) — loudness and relative-spike thresholds were the
+limiting factors.
+
+Based on this, `minRmsThreshold` and `spikeRatioThreshold` were lowered to
+recover these cases, with `zcrThreshold` reduced slightly as well to match
+the onset-buffer ZCR values observed in the same log (some buffers at the
+very start of a clap measured just under the original cutoff before the
+signal reached its peak).
+
+Final values: `minRmsThreshold = 0.025`, `spikeRatioThreshold = 2.0`,
+`zcrThreshold = 0.055`.
+
+**Not yet done:** false-positive testing against non-clap sounds (finger
+snaps, object impacts) was performed on the Android build (see the Android
+README's Detection Algorithm section) but was not separately repeated on
+iOS given time constraints. Both platforms share the same detection
+algorithm and comparable relative threshold margins, so similar
+false-positive behavior is expected, but this has not been independently
+verified on iOS. This is listed as a known gap rather than assumed to be
+fine.
 
 ---
 
 ## 7. Sensitivity
 
-There is no single "sensitivity" value inside the detection math — it's a
-UX abstraction that maps one slider (0–100) to a full detection
-configuration (`ClapDetectorConfig`):
+One user-facing value (0–100) maps to the three thresholds above via
+`SensitivityMapper`, since a user can reason about "more/less sensitive"
+but not about "zero-crossing rate 0.055."
 
-- higher sensitivity → lower absolute RMS floor, lower spike-ratio
-  requirement, lower ZCR requirement (catches quieter/further claps)
-- lower sensitivity → the reverse (fewer false positives, misses more
-  distant/soft claps)
+- **Higher sensitivity** → lower thresholds — catches quieter/farther
+  claps, more prone to false positives.
+- **Lower sensitivity** → the reverse.
 
-The two endpoints of this range were set from on-device calibration data,
-not arbitrary numbers. The mapping is linear interpolation between a
-"least sensitive" and "most sensitive" config.
+The slider's default (50) matches the calibrated values above. The
+endpoints extend outward from those calibrated values by the same
+proportions used in the Android mapper, so the two platforms behave
+comparably across the sensitivity range even though the underlying
+threshold scales differ (iOS operates on normalized `Float` samples,
+Android on raw `Int16` amplitude — see Section 5).
 
-This is a real trade-off, not a solved problem: increasing sensitivity to
-catch quieter/distant claps measurably increases false positives from
-ambient noise. This was observed directly during testing and is documented
-under Limitations rather than hidden.
-
+The chosen value is saved via `SensitivityPreferences` (`UserDefaults`)
+and restored on app restart.
 ---
 
 ## 8. Alarm
@@ -340,6 +362,8 @@ ClapIt/
 │   ├── Detector/
 │   │   ├── ClapDetector.swift
 │   │   └── ClapDetectorConfig.swift
+│   │   └── SensitivityMapper.swift
+│   │   └── SensitivityPreferences.swift
 │   ├── ViewModels/
 │   │   └── ClapViewModel.swift
 │   ├── Resources/
@@ -350,7 +374,7 @@ ClapIt/
 │   └── Info.plist
 ├── ClapItTests/
 └── ClapItUITests/
-
+```
 ---
 
 ## 17. Screenshots

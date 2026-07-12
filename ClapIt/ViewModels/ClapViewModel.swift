@@ -16,15 +16,27 @@ final class ClapViewModel: ObservableObject {
     @Published var clapCount = 0
     @Published var lastRms: Float = 0
     @Published var lastZcr: Float = 0
+    @Published var sensitivity: Int
     @Published var permissionDenied = false
     @Published var statusMessage = "Not listening"
     @Published var alarmActive = false
 
     private let recorder = AudioRecorder()
-    private let clapDetector = ClapDetector(config: .default)
+    private var clapDetector: ClapDetector
     private let alarmPlayer = AlarmPlayer()
+    
+    private let sensitivityPreferences = SensitivityPreferences()
 
     init() {
+        
+        let savedSensitivity = sensitivityPreferences.sensitivity
+              self.sensitivity = savedSensitivity
+        self.clapDetector = ClapDetector(config: SensitivityMapper.toConfig(sensitivity: savedSensitivity))
+        
+        setupDetectorCallbacks()
+    }
+    
+    private func setupDetectorCallbacks() {
         clapDetector.onEventComplete = { [weak self] event in
             guard let self else { return }
             Task { @MainActor in
@@ -61,6 +73,13 @@ final class ClapViewModel: ObservableObject {
             requestPermissionAndStart()
         }
     }
+    
+    func onSensitivityChanged(_ value: Int) {
+         sensitivity = value
+        clapDetector = ClapDetector(config: SensitivityMapper.toConfig(sensitivity: value))
+         setupDetectorCallbacks() // re-attach callbacks since clapDetector is a new instance
+         sensitivityPreferences.sensitivity = value // persist
+     }
 
     private func requestPermissionAndStart() {
         switch AudioRecorder.currentPermissionStatus() {
